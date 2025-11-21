@@ -8,32 +8,49 @@ import axios from "axios";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Sitemap from "@/components/Sitemap";
+import Loader from "@/components/Loader";
 import { useParams } from "next/navigation";
 // const baseurl = import.meta.env.REACT_APP_API_BASE_URL;
 const baseurl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 function TopPage() {
   const { id } = useParams();
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+const getUserData = async (userId) => {
+
+  setLoading(true);
+  setError(null);
+
+  if (!baseurl) {
+    setLoading(false);
+  setError("エラー: APIのURLが正しく設定されていません");
+    return;
+  }
+
+  try {
+    const response = await axios.get(`${baseurl}/api/user-products/${userId}`);
+    setProducts(response.data.products);
+  } catch (err) {
+    console.error(err);
+  setError("商品の読み込み中にエラーが発生しました");
+  } finally {
+    setLoading(false);
+  };
+};
+
+
 
   useEffect(() => {
     localStorage.setItem("userID", id);
+    console.log(id)
   }, [id]);
-  const [products, setProducts] = useState([]);
   useEffect(() => {
     getUserData(id);
-  }, []);
+  }, [id]);
 
-  const getUserData = (id) => {
-    let config = {
-      method: "get",
-      url: `${baseurl}/api/user-products/${id}`,
-    };
-    axios(config)
-      .then(async (response) => {
-        setProducts(response.data.products);
-      })
-      .catch((err) => {});
-  };
 
   return (
     <>
@@ -119,30 +136,47 @@ function TopPage() {
         </section>
         <section className="list">
           <div className="list-title">全ての商品</div>
-          <div className="contain">
-            {products.map((item, index) => (
-              <div className="list-item" key={index}>
-                <div className="list-item-thumb">
-                  <Image width={300} height={300} src={item.image} alt="" />
-                </div>
-                <h3 className="list-item-title">{item.title}</h3>
-                <div className="list-item-package">{item.package}</div>
-                <p className="list-item-content">{item.description}</p>
-                <div className="list-item-price">
-                  <div className="wrap">
-                    <div className="list-item-price-title">特別限定価格</div>
-                    <p>
-                      {parseInt(item.price_sell)
-                        .toLocaleString("en-US")
-                        .toString()}{" "}
-                      <span>(税込)</span>
-                    </p>
-                  </div>
-                  <a href={`/products/${id}/${item.id}`}>今すぐ購入する</a>
-                </div>
-              </div>
-            ))}
+<>
+  {loading ? (
+    <div className="loader-container">
+      <Loader />
+    </div>
+  ) : error ? (
+    <div className="loader-container">
+      <p style={{ color: "red" }}>{error}</p>
+    </div>
+  ) : loading && products.length === 0 ? (
+    <div className="loader-container">
+     <p>商品が見つかりません。</p>
+    </div>
+  ) : (
+    <div className="contain">
+      {products.map((item, index) => (
+        <div className="list-item" key={index}>
+          <div className="list-item-thumb">
+            <Image width={300} height={300} src={item.image} alt={item.title} />
           </div>
+          <h3 className="list-item-title">{item.title}</h3>
+          <div className="list-item-package">{item.package}</div>
+          <p className="list-item-content">{item.description}</p>
+          <div className="list-item-price">
+            <div className="wrap">
+              <div className="list-item-price-title">特別限定価格</div>
+              <p>
+                {parseInt(item.price_sell)
+                  .toLocaleString("en-US")
+                  .toString()}{" "}
+                <span>(税込)</span>
+              </p>
+            </div>
+            <a href={`/products/${id}/${item.id}`}>今すぐ購入する</a>
+          </div>
+        </div>
+      ))}
+    </div>
+  )}
+</>
+
         </section>
         <section className="social">
           <div className="contain">
